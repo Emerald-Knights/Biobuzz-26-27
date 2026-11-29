@@ -27,28 +27,38 @@ public class FrontTwo extends AutonBase{
 
     private final PoseFactory frontTwo = poseFactory();
     // our poses
-    private final Pose startPose = frontTwo.of(56, 8, 180);
-
-    //private final Pose garden = frontTwo.of(36, 8, 180);
+    private final Pose startPose = frontTwo.of(56, 8, 90);
+    private final Pose garden = frontTwo.of(36, 8, 180);
     private final Pose gardenComplete = frontTwo.of(8, 8, 180);
+    private final Pose backShoot = frontTwo.of(47, 121, 286);
     private final Pose flower2 = frontTwo.of(47, 121, 90);
     private final Pose flower2Complete = frontTwo.of(47, 129, 90);
     private final Pose flower3 = frontTwo.of(18, 47, 180);
     private final Pose flower3Complete = frontTwo.of(13, 47, 180);
-    private final Pose insurance = frontTwo.of(36, 110, 180);
-    private final Pose park = frontTwo.of(9, 95, 180);
+    private final Pose insurance = frontTwo.of(36, 110, 310);
+    private final Pose park = frontTwo.of(9, 95, 270);
 
 
-    //private final Pose controlPose2 = frontTwo.of(45, 27, 0);
-    private final Pose controlPose1 = frontTwo.of(31, 110, 0);
+    private final Pose controlPose1 = frontTwo.of(45, 27, 0);
+    private final Pose controlPose2 = frontTwo.of(40, 118, 0);
+    private final Pose controlPose3 = frontTwo.of(27, 87, 0);
 
 
+
+    private Path toGarden() {
+        return curve(startPose, controlPose1, garden).linear(startPose, garden);
+
+    }
     private Path garden() {
-        return line(startPose, gardenComplete).linear(startPose, gardenComplete);
+        return line(garden, gardenComplete).linear(garden, gardenComplete);
 
     }
     private Path shoot1() {
-        return curve(gardenComplete, controlPose1, flower2).linear(gardenComplete, flower2);
+        return curve(gardenComplete, controlPose2, backShoot).linear(gardenComplete, backShoot);
+
+    }
+    private Path flower2() {
+        return line(backShoot, flower2).linear(backShoot, flower2);
 
     }
     private Path flower2in() {
@@ -60,7 +70,11 @@ public class FrontTwo extends AutonBase{
 
     }
     private Path shoot2() {
-        return line(flower2, flower3).linear(flower2Complete, flower3);
+        return line(flower2, backShoot).linear(flower2, backShoot);
+
+    }
+    private Path flower3() {
+        return curve(backShoot, controlPose3, flower3).linear(backShoot, flower3);
 
     }
     private Path flower3in() {
@@ -94,18 +108,24 @@ public class FrontTwo extends AutonBase{
     public void runOpMode() {
         waitForStart(); // creates the follower at startPose()
         run(sequential(
-                action(new AutonFlowerUp()),
+                action(new AutonShoot()),
+                follow(follower, toGarden()),
+                action(new AutonFlowerDown()),
+                action(new AutonIntake()),
                 //intake while moving
                 follow(follower, garden()),
+                action(new AutonFlowerUp()),
                 follow(follower, shoot1()),
                 action(new AutonShoot()),
+                follow(follower, flower2()),
                 action(new AutonFlowerDown()),
                 follow(follower, flower2in()),
                 action(new AutonIntake()),
                 follow(follower, flower2out()),
                 action(new AutonFlowerUp()),
-                action(new AutonShoot()),
                 follow(follower, shoot2()),
+                action(new AutonShoot()),
+                follow(follower, flower3()),
                 action(new AutonFlowerDown()),
                 follow(follower, flower3in()),
                 action(new AutonIntake()),
