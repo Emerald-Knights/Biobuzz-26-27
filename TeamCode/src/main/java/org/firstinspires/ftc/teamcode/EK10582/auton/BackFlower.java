@@ -28,7 +28,7 @@ public class BackFlower extends AutonBase {
     private final Pose shoot = backFlower.of(62, 115, 270);
     private final Pose flowerBack = backFlower.of(47, 115, 90);
     private final Pose flowerForward = backFlower.of(47, 128, 90);
-    private final Pose park = backFlower.of(12, 115, 180);
+    private final Pose park = backFlower.of(12, 115, 90);
 
 
     //poses from before

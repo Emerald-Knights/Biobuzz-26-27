@@ -33,9 +33,9 @@ public class BackShoot extends AutonBase {
 
     private final PoseFactory backShoot = poseFactory();
     // our poses
-    private final Pose startPose = backShoot.of(62, 132, 90);
+    private final Pose startPose = backShoot.of(62, 132, 270);
 
-    private final Pose shoot = backShoot.of(62, 115, 90);
+    private final Pose shoot = backShoot.of(62, 115, 270);
     private final Pose park = backShoot.of(12, 115, 90);
 
 

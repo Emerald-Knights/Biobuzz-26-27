@@ -25,10 +25,10 @@ public class FrontShoot extends AutonBase {
 
     private final PoseFactory frontShoot = poseFactory();
     // our poses
-    private final Pose startPose = frontShoot.of(56, 8, 270);
+    private final Pose startPose = frontShoot.of(56, 8, 90);
 
-    private final Pose middle = frontShoot.of(56, 18, 270);
-    private final Pose park = frontShoot.of(5.75, 92, 270);
+//    private final Pose middle = frontShoot.of(56, 18, 270);
+    private final Pose park = frontShoot.of(5.75, 92, 90);
 
 
     // control points
@@ -36,12 +36,16 @@ public class FrontShoot extends AutonBase {
 
     //poses from before
 
-    private Path middle() {
-        return line(startPose, middle).linear(startPose, middle);
-    }
-    private Path park() {
-        return curve(middle, controlPose1, park).linear(middle, park);
+//    private Path middle() {
+//        return line(startPose, middle).linear(startPose, middle);
+//    }
+//    private Path park() {
+//        return curve(middle, controlPose1, park).linear(middle, park);
+//
+//    }
 
+    private Path park() {
+        return curve(startPose, controlPose1, park).linear(startPose, park);
     }
 
     @Override
@@ -63,7 +67,7 @@ public class FrontShoot extends AutonBase {
         run(sequential(
                 action(new AutonFlowerUp()),
                 action(new AutonShoot()),
-                follow(follower, middle()),
+//                follow(follower, middle()),
                 follow(follower, park()),
                 waitMs(2000)
         ));

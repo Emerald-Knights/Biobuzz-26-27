@@ -5,6 +5,10 @@ import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstant
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal.BLUEFRONT;
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal.REDBACK;
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal.REDFRONT;
+import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TurretStates.AUTO;
+import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TurretStates.MANUAL;
+import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TurretStates.SEMIMANUAL;
+
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -73,7 +77,7 @@ public class Turret extends Subsystem {
 
     public SubsystemConstants.TrackingGoal currentTargetGoal = SubsystemConstants.TrackingGoal.REDFRONT;
 
-    public SubsystemConstants.TurretStates currentState = SubsystemConstants.TurretStates.MANUAL;
+    public SubsystemConstants.TurretStates currentState = MANUAL;
 
     public double xPose;
     public double yPose;
@@ -241,10 +245,23 @@ public class Turret extends Subsystem {
         lastErrorFilt = errorFilt;
 
     }
+    public void cycleState() {
+        switch (currentState) {
+            case SEMIMANUAL:
+                currentState = AUTO;
+                break;
+            case AUTO:
+                currentState = MANUAL;
+                break;
+            case MANUAL:
+                currentState = SEMIMANUAL;
+                break;
+        }
+    }
 
     public void init(boolean isAuton) {
         manualOverride = false;
-        currentState = SubsystemConstants.TurretStates.MANUAL;
+        currentState = SubsystemConstants.TurretStates.SEMIMANUAL;
         activeLaunch = false;
 
         follower = Constants.create(Robot.getInstance().hardwareMap);
@@ -289,18 +306,8 @@ public class Turret extends Subsystem {
         lastYawDeg = yawDeg;
         yawRateDegPerSec = AngleUnit.normalizeDegrees(yawRateDegPerSec);
 
-        turretUpdate(currentHeading, yawRateDegPerSec);
 
-        if(aimAssist){
-            if(currentState == SubsystemConstants.TurretStates.MANUAL){
-                currentState = SubsystemConstants.TurretStates.AUTO;
-            }
-            else{
-                currentState = SubsystemConstants.TurretStates.MANUAL;
-            }
-        }
-
-        if(currentState == SubsystemConstants.TurretStates.MANUAL){
+        if(currentState == MANUAL){
             if(Math.abs(turretRotationInput) > 0.1){
                 turretSpinPower = turretRotationInput*0.4; //can change the increment value
                 Robot.getInstance().spinMotor.setPower(-turretSpinPower);
@@ -308,7 +315,18 @@ public class Turret extends Subsystem {
                 Robot.getInstance().spinMotor.setPower(0);
             }
         }
+        else if (currentState == SEMIMANUAL){
+            if(Math.abs(turretRotationInput) > 0.1){
+                turretSpinPower = turretRotationInput*0.4; //can change the increment value
+                Robot.getInstance().spinMotor.setPower(-turretSpinPower);
+            }
+            else {
+                turretUpdate(currentHeading, yawRateDegPerSec);
+            }
+
+        }
         else if(currentState == SubsystemConstants.TurretStates.AUTO){
+            turretUpdate(currentHeading, yawRateDegPerSec);
 
         }
         if (!isAuton) {
@@ -342,6 +360,7 @@ public class Turret extends Subsystem {
         telemetry.addData("Power", Robot.getInstance().launchMotor.getVelocity());
         telemetry.addData("Turret Angle", getTurretAngleDeg());
         telemetry.addData("Distance", distance);
+        telemetry.addData("Turret State: ", currentState);
     }
 }
 

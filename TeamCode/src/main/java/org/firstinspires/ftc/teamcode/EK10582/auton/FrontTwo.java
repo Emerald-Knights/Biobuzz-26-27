@@ -36,7 +36,7 @@ public class FrontTwo extends AutonBase{
     private final Pose flower3 = frontTwo.of(18, 47, 180);
     private final Pose flower3Complete = frontTwo.of(13, 47, 180);
     private final Pose insurance = frontTwo.of(36, 110, 310);
-    private final Pose park = frontTwo.of(9, 95, 270);
+    private final Pose park = frontTwo.of(9, 95, 90); //i changed this to be 90 from 270, test if this works
 
 
     private final Pose controlPose1 = frontTwo.of(45, 27, 0);

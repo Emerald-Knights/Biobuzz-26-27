@@ -29,13 +29,13 @@ public class FrontIntake extends AutonBase {
 
     private final PoseFactory frontIntake = poseFactory();
     // our poses
-    private final Pose startPose = frontIntake.of(56, 8, 270);
-    private final Pose shoot = frontIntake.of(56, 18, 270);
+    private final Pose startPose = frontIntake.of(56, 8, 90);
+    private final Pose shoot = frontIntake.of(56, 18, 90);
     private final Pose ballBack = frontIntake.of(30, 7, 180);
     private final Pose ballPosition = frontIntake.of(4.5, 7, 180);
 
     private final Pose ballPosition2 = frontIntake.of(18, 7, 180);
-    private final Pose park = frontIntake.of(5.75, 92, 270);
+    private final Pose park = frontIntake.of(5.75, 92, 90);
 
 
     //poses from before

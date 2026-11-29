@@ -28,8 +28,8 @@ public class FrontFlower extends AutonBase {
 
     private final PoseFactory frontFlower = poseFactory();
     // our poses
-    private final Pose startPose = frontFlower.of(56, 8, 270);
-    private final Pose shoot = frontFlower.of(56, 18, 270);
+    private final Pose startPose = frontFlower.of(56, 8, 90);
+    private final Pose shoot = frontFlower.of(56, 18, 90);
     private final Pose flowerBack = frontFlower.of(24.23, 29, 180);
     private final Pose flowerForward = frontFlower.of(6.13, 43.02, 180);
     private final Pose park = frontFlower.of(5.75, 92, 90);

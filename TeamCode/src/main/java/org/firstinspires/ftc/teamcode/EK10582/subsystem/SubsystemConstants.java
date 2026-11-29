@@ -21,7 +21,7 @@ public class SubsystemConstants {
     }
 
     public enum TurretStates {
-        AUTO, MANUAL;
+        AUTO, MANUAL, SEMIMANUAL;
     }
 
 

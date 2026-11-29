@@ -24,9 +24,9 @@ public class BackPark extends AutonBase {
 
     private final PoseFactory backPark = poseFactory();
     // our poses
-    private final Pose startPose = backPark.of(62, 132, 90);
+    private final Pose startPose = backPark.of(62, 132, 270);
 
-    private final Pose shoot = backPark.of(62, 115, 90);
+    private final Pose shoot = backPark.of(62, 115, 270);
     private final Pose park = backPark.of(12, 115, 90);
 
 

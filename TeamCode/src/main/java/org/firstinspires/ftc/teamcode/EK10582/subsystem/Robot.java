@@ -45,13 +45,13 @@ public class Robot {
 
     public Flower flower = new Flower();
 
-    public Transfer transfer = new Transfer();
+//    public Transfer transfer = new Transfer();
 
     public Turret turret = new Turret();
 
     //Lists of active subsystems and telemetry
-    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
-    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
+    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret);
+    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret);
 
     //Creates an arraylist called actions that stores all the actions that are currently being done
     private ArrayList<Action> actions = new ArrayList<Action>();
