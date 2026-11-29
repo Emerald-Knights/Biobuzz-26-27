@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.acmerobotics.dashboard.config.Config;
@@ -17,12 +18,15 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.firstinspires.ftc.teamcode.EK10582.StaticStore;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Config
 public class Turret extends Subsystem {
 
     public Follower follower;
+    private final ElapsedTime imuTimer = new ElapsedTime();
+
 
     public static double P = 0.23, I = 0, D = 0, F = 12.85;
     public static double kP = 0.048001, kD = 0.0000001, kFF = 0.002;
@@ -239,13 +243,32 @@ public class Turret extends Subsystem {
     }
 
     public void init(boolean isAuton) {
+        manualOverride = false;
+        currentState = SubsystemConstants.TurretStates.MANUAL;
+        activeLaunch = false;
+
         follower = Constants.create(Robot.getInstance().hardwareMap);
 
         pose = follower.pose();
-        follower.setPose(new Pose(56, 8, Math.toRadians(90)));
-        Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        xPose = pose.x();
+        yPose = pose.y();
+        botHeading = Math.toDegrees(pose.heading());
+
+
+        if (StaticStore.getCurrentPose() != null) {
+            follower.setPose(StaticStore.getCurrentPose());
+        } else {
+            follower.setPose(new Pose(56, 8, Math.toRadians(90))); // Fallback for testing TeleOp directly
+        }        PIDFCoefficients pidfCoefficients =  new PIDFCoefficients(P,I,D,F);
+        PIDFCoefficients turretpidf = new PIDFCoefficients(kP,0,kD,kFF);
+        Robot.getInstance().launchMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        Robot.getInstance().launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        Robot.getInstance().spinMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, turretpidf);
+        Robot.getInstance().spinMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         currentHeading = getYawDeg();
+        lastImuTime = imuTimer.seconds();
+        lastYawDeg = getYawDeg();
+        imuTimer.reset();
     }
 
 
@@ -256,13 +279,49 @@ public class Turret extends Subsystem {
         yPose = pose.y();
         botHeading = Math.toDegrees(pose.heading());
         currentHeading = AngleUnit.normalizeDegrees(botHeading + getTurretAngleDeg());
-        turretUpdate(currentHeading, 0); // change this later
 
-        if(activeLaunch){
-            Robot.getInstance().launchMotor.setVelocity(1000);
+
+        double now = imuTimer.seconds();
+        double dt = Math.max(now - lastImuTime, 1e-3);
+        lastImuTime = now;
+        double yawDeg = getYawDeg();
+        double yawRateDegPerSec = (yawDeg - lastYawDeg) / dt;
+        lastYawDeg = yawDeg;
+        yawRateDegPerSec = AngleUnit.normalizeDegrees(yawRateDegPerSec);
+
+        turretUpdate(currentHeading, yawRateDegPerSec);
+
+        if(aimAssist){
+            if(currentState == SubsystemConstants.TurretStates.MANUAL){
+                currentState = SubsystemConstants.TurretStates.AUTO;
+            }
+            else{
+                currentState = SubsystemConstants.TurretStates.MANUAL;
+            }
         }
-        else {
-            Robot.getInstance().launchMotor.setVelocity(0);
+
+        if(currentState == SubsystemConstants.TurretStates.MANUAL){
+            if(Math.abs(turretRotationInput) > 0.1){
+                turretSpinPower = turretRotationInput*0.4; //can change the increment value
+                Robot.getInstance().spinMotor.setPower(-turretSpinPower);
+            }else{
+                Robot.getInstance().spinMotor.setPower(0);
+            }
+        }
+        else if(currentState == SubsystemConstants.TurretStates.AUTO){
+
+        }
+        if (!isAuton) {
+            if(activeLaunch){
+                Robot.getInstance().launchMotor.setVelocity(targetLaunchVelocity);
+            }else{
+                Robot.getInstance().launchMotor.setVelocity(0);
+            }
+        }
+
+        if(manualOverride) {
+            Robot.getInstance().spinMotor.setPower(turretSpinPower);
+
         }
 
     }

@@ -62,6 +62,9 @@ public class Drive extends EKLinear {
                 robot.transfer.cycleState();
             }
 
+            robot.turret.turretRotationInput = driverStation.gamepad2.left_stick_x; //controls the spin
+            robot.turret.aimAssist = !driverStation.gamepad2.leftBumperWasPressed(); //toggles manual help
+
 
             telemetry.addData("Reset: ", driverStation.getReset());
             telemetry.addData("rawRB", gamepad2.right_bumper);

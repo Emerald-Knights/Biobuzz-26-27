@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.EK10582.auton;
 
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 
+import org.firstinspires.ftc.teamcode.EK10582.StaticStore;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerDown;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerUp;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonIntake;
@@ -94,7 +96,7 @@ public class FrontTwo extends AutonBase{
     public void runOpMode() {
         waitForStart(); // creates the follower at startPose()
         run(sequential(
-                action(new AutonFlowerUp()),
+                (Command) action(new AutonFlowerUp()),
                 //intake while moving
                 follow(follower, garden()),
                 follow(follower, shoot1()),
@@ -114,7 +116,8 @@ public class FrontTwo extends AutonBase{
                 follow(follower, insurance()),
                 action(new AutonShoot()),
                 follow(follower, park()),
-                waitMs(2000)
+                waitMs(2000),
+                action(new StaticStore())
         ));
     }
 }
