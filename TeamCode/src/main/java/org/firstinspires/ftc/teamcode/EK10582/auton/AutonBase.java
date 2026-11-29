@@ -9,6 +9,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.teamcode.EK10582.StaticStore;
 
 import org.firstinspires.ftc.teamcode.EK10582.EKLinear;
 import org.firstinspires.ftc.teamcode.EK10582.subsystem.Robot;
@@ -52,7 +53,10 @@ public abstract class AutonBase extends EKLinear {
     public void run(Command command) {
         Scheduler.schedule(command);
         while(opModeIsActive() && Scheduler.isScheduled(command)) {
-            if(follower != null) follower.update();
+            if(follower != null){
+                follower.update();
+                StaticStore.currentPose = follower.pose();
+            }
             Scheduler.execute();
             autonTelemetry();
             robot.update(); //also sends telemetry, so autonTelemetry() has to run before this

@@ -255,8 +255,8 @@ public class Turret extends Subsystem {
         botHeading = Math.toDegrees(pose.heading());
 
 
-        if (StaticStore.getCurrentPose() != null) {
-            follower.setPose(StaticStore.getCurrentPose());
+        if (StaticStore.currentPose != null) {
+            follower.setPose(StaticStore.currentPose);
         } else {
             follower.setPose(new Pose(56, 8, Math.toRadians(90))); // Fallback for testing TeleOp directly
         }        PIDFCoefficients pidfCoefficients =  new PIDFCoefficients(P,I,D,F);
