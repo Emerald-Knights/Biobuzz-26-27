@@ -67,6 +67,12 @@ public class Turret extends Subsystem {
 
     public double targetLaunchVelocity;
 
+    public static double launch_basev = 1020;
+
+    public static double launch_increment = 10;
+
+    public static double launch_maxv = 2400;
+
     public Pose pose;
 
     public String invalid;
@@ -88,7 +94,7 @@ public class Turret extends Subsystem {
     public double targetX;
     public double targetY;
 
-    public static double TICKS_PER_TURRET_REV = 537.7 * 65.0 / 38.0;
+    public static double TICKS_PER_TURRET_REV = 103.8 * 65.0 / 45.0;
 
     public static double max_deg = 170;
     public static double min_deg = -170;
@@ -137,11 +143,7 @@ public class Turret extends Subsystem {
         timer.reset();
     }
 
-    public void turretUpdate(double currentHeading, double robotYawRateDegPerSec) {
-        double deltaTime = timer.seconds();
-        timer.reset();
-        deltaTime = Math.max(deltaTime, 1e-3);
-
+    public void updateTarget(){
         if (currentTargetGoal == REDFRONT) {
             targetX = 57.75;
             targetY = 56;
@@ -161,10 +163,17 @@ public class Turret extends Subsystem {
             targetX = 83.66;
             targetY = 56;
         }
+        distance = Math.hypot(targetX - xPose, targetY - yPose);
+    }
+
+    public void turretUpdate(double currentHeading, double robotYawRateDegPerSec) {
+        double deltaTime = timer.seconds();
+        timer.reset();
+        deltaTime = Math.max(deltaTime, 1e-3);
+
 
         targetHeading = Math.atan2(targetY - yPose, targetX - xPose);
         targetHeading = Math.toDegrees(targetHeading);
-        distance = Math.hypot(targetX - xPose, targetY - yPose);
         wantedTurretAngle = AngleUnit.normalizeDegrees(targetHeading - botHeading);
         double turretAngle = getTurretAngleDeg();
         double targetTurretAngle = Range.clip(wantedTurretAngle, min_deg, max_deg);
@@ -261,7 +270,10 @@ public class Turret extends Subsystem {
 
     public void init(boolean isAuton) {
         manualOverride = false;
-        currentState = SubsystemConstants.TurretStates.SEMIMANUAL;
+        if (isAuton){
+            currentState = MANUAL;
+        } else
+            currentState = SEMIMANUAL;
         activeLaunch = false;
 
         follower = Constants.create(Robot.getInstance().hardwareMap);
@@ -296,15 +308,15 @@ public class Turret extends Subsystem {
         yPose = pose.y();
         botHeading = Math.toDegrees(pose.heading());
         currentHeading = AngleUnit.normalizeDegrees(botHeading + getTurretAngleDeg());
-
+        updateTarget();
 
         double now = imuTimer.seconds();
         double dt = Math.max(now - lastImuTime, 1e-3);
         lastImuTime = now;
         double yawDeg = getYawDeg();
-        double yawRateDegPerSec = (yawDeg - lastYawDeg) / dt;
+        double yawChange = AngleUnit.normalizeDegrees(yawDeg - lastYawDeg);
+        double yawRateDegPerSec = yawChange / dt;
         lastYawDeg = yawDeg;
-        yawRateDegPerSec = AngleUnit.normalizeDegrees(yawRateDegPerSec);
 
 
         if(currentState == MANUAL){
@@ -317,7 +329,7 @@ public class Turret extends Subsystem {
         }
         else if (currentState == SEMIMANUAL){
             if(Math.abs(turretRotationInput) > 0.1){
-                turretSpinPower = turretRotationInput*0.4; //can change the increment value
+                turretSpinPower = turretRotationInput*0.1; //can change the increment value
                 Robot.getInstance().spinMotor.setPower(-turretSpinPower);
             }
             else {
@@ -329,6 +341,10 @@ public class Turret extends Subsystem {
             turretUpdate(currentHeading, yawRateDegPerSec);
 
         }
+
+        targetLaunchVelocity = launch_basev + launch_increment * distance;
+        targetLaunchVelocity = Range.clip(targetLaunchVelocity, 0, launch_maxv);
+
         if (!isAuton) {
             if(activeLaunch){
                 Robot.getInstance().launchMotor.setVelocity(targetLaunchVelocity);
@@ -361,6 +377,8 @@ public class Turret extends Subsystem {
         telemetry.addData("Turret Angle", getTurretAngleDeg());
         telemetry.addData("Distance", distance);
         telemetry.addData("Turret State: ", currentState);
+        telemetry.addData("Target Launch Velocity", targetLaunchVelocity);
+        telemetry.addData("Turret Ticks", Robot.getInstance().spinMotor.getCurrentPosition());
     }
 }
 

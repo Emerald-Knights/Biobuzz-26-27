@@ -2,53 +2,41 @@ package org.firstinspires.ftc.teamcode.EK10582.subsystem;
 
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.GOPOSITION;
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.PUSHPOSITION;
-import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.STOPPOSITION;
-
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Transfer extends Subsystem{
     public enum State {
-        STOP,
         GO,
         PUSH
     }
 
-    public State state = State.STOP;
-
+    public State state = State.GO;
     private double targetPosition = Double.NaN;
 
     public void cycleState() {
         switch (state) {
-            case STOP:
-                state = State.GO;
-                break;
             case GO:
                 state = State.PUSH;
                 break;
             case PUSH:
-                state = State.STOP;
+                state = State.GO;
                 break;
         }
     }
     public void init(boolean isAuton) {
-        state = state.STOP;
+        state = state.GO;
         targetPosition = Double.NaN;
     }
 
     public void update(boolean isAuton) {
 
-        double position = 0.0;
+        double position = GOPOSITION;
         switch (state) {
-            case STOP:
-                Robot.getInstance().transferServo.setPosition(GOPOSITION);
-                break;
             case GO:
-                Robot.getInstance().transferServo.setPosition(PUSHPOSITION);
+                position = GOPOSITION;
                 break;
             case PUSH:
-                Robot.getInstance().transferServo.setPosition(STOPPOSITION);
-            default:
-                position = STOPPOSITION;
+                position = PUSHPOSITION;
                 break;
         }
 
@@ -59,7 +47,7 @@ public class Transfer extends Subsystem{
     }
 
     public void stop() {
-        Robot.getInstance().transferServo.setPosition(STOPPOSITION);
+        Robot.getInstance().transferServo.setPosition(GOPOSITION);
     }
 
     public void printToTelemetry(Telemetry telemetry) {

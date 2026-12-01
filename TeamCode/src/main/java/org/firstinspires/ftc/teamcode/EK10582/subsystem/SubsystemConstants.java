@@ -13,9 +13,6 @@ public class SubsystemConstants {
 
     public static double PUSHPOSITION = .76;
 
-    public static double STOPPOSITION = .41;
-
-
     public enum TrackingGoal{
         REDFRONT, REDBACK, BLUEFRONT, BLUEBACK;
     }

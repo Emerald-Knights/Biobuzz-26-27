@@ -32,7 +32,7 @@ public class Robot {
 //
 //    public CRServo;
 
-    public Limelight3A limelight;
+    //public Limelight3A limelight;
 
     public IMU imu;
 
@@ -45,13 +45,13 @@ public class Robot {
 
     public Flower flower = new Flower();
 
-//    public Transfer transfer = new Transfer();
+    public Transfer transfer = new Transfer();
 
     public Turret turret = new Turret();
 
     //Lists of active subsystems and telemetry
-    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret);
-    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret);
+    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
+    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
 
     //Creates an arraylist called actions that stores all the actions that are currently being done
     private ArrayList<Action> actions = new ArrayList<Action>();
@@ -88,7 +88,7 @@ public class Robot {
 
 
         //camera hardwareMapping
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+      //  limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
         //imu hardwareMapping
         imu = hardwareMap.get(IMU.class,"imu");
@@ -102,7 +102,7 @@ public class Robot {
         rightBack.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
 
 
-        //launchMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        launchMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
         leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -110,7 +110,7 @@ public class Robot {
 
         for(Subsystem subsystem : subsystems) {
             //initialize all the subsystems in our list of active subsystems
-            subsystem.init(false);
+            subsystem.init(this.linearOpMode.isAuton);
         }
 
         cycleTimer.reset();
