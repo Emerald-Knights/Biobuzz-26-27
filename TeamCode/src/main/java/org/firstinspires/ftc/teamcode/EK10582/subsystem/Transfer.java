@@ -5,44 +5,24 @@ import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstant
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Transfer extends Subsystem{
-    public enum State {
-        GO,
-        PUSH
-    }
 
-    public State state = State.GO;
     private double targetPosition = Double.NaN;
+    public boolean activeTransfer;
 
-    public void cycleState() {
-        switch (state) {
-            case GO:
-                state = State.PUSH;
-                break;
-            case PUSH:
-                state = State.GO;
-                break;
-        }
-    }
+
     public void init(boolean isAuton) {
-        state = state.GO;
         targetPosition = Double.NaN;
+        Robot.getInstance().transferServo.setPosition(GOPOSITION);
+        activeTransfer = false;
     }
 
     public void update(boolean isAuton) {
 
-        double position = GOPOSITION;
-        switch (state) {
-            case GO:
-                position = GOPOSITION;
-                break;
-            case PUSH:
-                position = PUSHPOSITION;
-                break;
+        if (activeTransfer) {
+            Robot.getInstance().transferServo.setPosition(PUSHPOSITION);
         }
-
-        if (position != targetPosition) {
-            targetPosition = position;
-            Robot.getInstance().transferServo.setPosition(position);
+        else {
+            Robot.getInstance().transferServo.setPosition(GOPOSITION);
         }
     }
 

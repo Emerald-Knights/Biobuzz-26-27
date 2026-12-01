@@ -122,7 +122,7 @@ public class Turret extends Subsystem {
         return a.getYaw(AngleUnit.DEGREES);
     }
 
-    public static double MAX_POWER = 0.1; // test it later
+    public static double MAX_POWER = 0.15; // test it later
     public static double maxDelta = 0.03;
     private double power = 0;
     private final ElapsedTime timer = new ElapsedTime();
@@ -329,7 +329,7 @@ public class Turret extends Subsystem {
         }
         else if (currentState == SEMIMANUAL){
             if(Math.abs(turretRotationInput) > 0.1){
-                turretSpinPower = turretRotationInput*0.1; //can change the increment value
+                turretSpinPower = turretRotationInput*0.25; //can change the increment value
                 Robot.getInstance().spinMotor.setPower(-turretSpinPower);
             }
             else {
