@@ -33,7 +33,7 @@ public class Turret extends Subsystem {
 
 
     public static double P = 0.23, I = 0, D = 0, F = 12.85;
-    public static double kP = 0.048001, kD = 0.0000001, kFF = 0.002;
+    public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;
     public boolean activeLaunch;
@@ -49,13 +49,14 @@ public class Turret extends Subsystem {
     private double derivFilt = 0.0;
 
     // Tune these
-    public static double alpha = 0.1;        // error filter (0.1–0.3)
+    public static double alpha = 1;        // error filter (0.1–0.3)
     public static double derivAlpha = 0.1;   // derivative filter (0.1–0.3)
     public static double kS = 0.06;           // static friction feedforward (0.0–0.08)
 
     public boolean locked = false;
-    public static double lockInDeg = 0.8;   // enter lock
-    public static double lockOutDeg = 1.2;  // exit lock (must be > lockInDeg)
+    public static double lockInDeg = 1.3;   // enter lock
+    public static double lockOutDeg = 1.8;  // exit lock (must be > lockInDeg)
+    public static double unlockTurnSpeed = 15;
     public double lastPowerCmd = 0.0;
     private double lastYawDeg = 0.0;
     private double lastImuTime = 0.0;
@@ -122,8 +123,8 @@ public class Turret extends Subsystem {
         return a.getYaw(AngleUnit.DEGREES);
     }
 
-    public static double MAX_POWER = 0.15; // test it later
-    public static double maxDelta = 0.03;
+    public static double MAX_POWER = 0.16; // test it later
+    public static double maxDelta = 0.11;
     private double power = 0;
     private final ElapsedTime timer = new ElapsedTime();
 
@@ -200,6 +201,9 @@ public class Turret extends Subsystem {
             if (absErr < lockInDeg) locked = true;
         }
 
+        if (Math.abs(robotYawRateDegPerSec) > unlockTurnSpeed) {
+            locked = false;
+        }
 
         if (locked) {
             power = 0;
@@ -272,6 +276,8 @@ public class Turret extends Subsystem {
         manualOverride = false;
         if (isAuton){
             currentState = MANUAL;
+            Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         } else
             currentState = SEMIMANUAL;
         activeLaunch = false;
@@ -296,7 +302,7 @@ public class Turret extends Subsystem {
         Robot.getInstance().spinMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         currentHeading = getYawDeg();
         lastImuTime = imuTimer.seconds();
-        lastYawDeg = getYawDeg();
+        lastYawDeg = Math.toDegrees(follower.pose().heading());
         imuTimer.reset();
     }
 
@@ -304,6 +310,7 @@ public class Turret extends Subsystem {
     public void update(boolean isAuton) {
         follower.update();
         pose = follower.pose();
+        StaticStore.currentPose = pose;
         xPose = pose.x();
         yPose = pose.y();
         botHeading = Math.toDegrees(pose.heading());
@@ -313,9 +320,9 @@ public class Turret extends Subsystem {
         double now = imuTimer.seconds();
         double dt = Math.max(now - lastImuTime, 1e-3);
         lastImuTime = now;
-        double yawDeg = getYawDeg();
+        double yawDeg = botHeading;
         double yawChange = AngleUnit.normalizeDegrees(yawDeg - lastYawDeg);
-        double yawRateDegPerSec = yawChange / dt;
+        yawRateDegPerSec = yawChange / dt;
         lastYawDeg = yawDeg;
 
 
@@ -379,6 +386,18 @@ public class Turret extends Subsystem {
         telemetry.addData("Turret State: ", currentState);
         telemetry.addData("Target Launch Velocity", targetLaunchVelocity);
         telemetry.addData("Turret Ticks", Robot.getInstance().spinMotor.getCurrentPosition());
+        telemetry.addData("Robot Turn Speed", yawRateDegPerSec);
+        telemetry.addData("Turret Error", lastError);
+
+        double angle = getTurretAngleDeg();
+        boolean atSoftBlock = angle >= max_deg || angle <= min_deg;
+        boolean goalOutOfReach = wantedTurretAngle > max_deg || wantedTurretAngle < min_deg;
+        telemetry.addData("Turret At Soft Block", atSoftBlock);
+        telemetry.addData("Goal Out Of Reach", goalOutOfReach);
+
+        telemetry.addData("kP", kP);
+        telemetry.addData("kD", kD);
+        telemetry.addData("kFF", kFF);
     }
 }
 

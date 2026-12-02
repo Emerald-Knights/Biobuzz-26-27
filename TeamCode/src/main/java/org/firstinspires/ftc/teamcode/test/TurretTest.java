@@ -23,4 +23,4 @@ public class TurretTest extends LinearOpMode {
             telemetry.update();
         }
     }
-};
+}
