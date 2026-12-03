@@ -48,7 +48,7 @@ public class AutonShoot extends Action {
 
             case SHOOTEND:
                 //Robot.getInstance().launch.activeLaunch = true;
-//                Robot.getInstance().transferServo.setPosition(SubsystemConstants.PUSHPOSITION);
+//                Robot.getInstance().transferServo.setPosition(SubsystemConstants.STOPPOSITION);
                 Robot.getInstance().launchMotor.setVelocity(1500);
                 Robot.getInstance().intakeMotor.setPower(0.8);
 

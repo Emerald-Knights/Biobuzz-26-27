@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.EK10582.subsystem;
 
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.GOPOSITION;
-import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.PUSHPOSITION;
+import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.STOPPOSITION;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Transfer extends Subsystem{
@@ -19,7 +19,7 @@ public class Transfer extends Subsystem{
     public void update(boolean isAuton) {
 
         if (activeTransfer) {
-            Robot.getInstance().transferServo.setPosition(PUSHPOSITION);
+            Robot.getInstance().transferServo.setPosition(STOPPOSITION);
         }
         else {
             Robot.getInstance().transferServo.setPosition(GOPOSITION);

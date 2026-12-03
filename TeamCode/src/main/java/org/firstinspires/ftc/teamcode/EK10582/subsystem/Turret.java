@@ -32,7 +32,7 @@ public class Turret extends Subsystem {
     private final ElapsedTime imuTimer = new ElapsedTime();
 
 
-    public static double P = 0.23, I = 0, D = 0, F = 12.85;
+    public static double P = 0.23, I = 0, D = 0, F = 14.85;
     public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;

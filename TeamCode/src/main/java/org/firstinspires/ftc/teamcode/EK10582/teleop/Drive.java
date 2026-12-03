@@ -54,11 +54,12 @@ public class Drive extends EKLinear {
                 robot.turret.onNoTarget();
             }
 
-            if (driverStation.getX2()) {
+            if (driverStation.getA2()) {
                 robot.flower.cycleState();
             }
 
             robot.transfer.activeTransfer = driverStation.gamepad2.y;
+            robot.unstuck.activeUnstuck = driverStation.gamepad2.x;
 
             robot.turret.turretRotationInput = driverStation.gamepad2.left_stick_x; //controls the spin
             if (driverStation.getLB2()) {

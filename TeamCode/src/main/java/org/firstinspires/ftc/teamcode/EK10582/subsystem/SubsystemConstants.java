@@ -9,10 +9,11 @@ public class SubsystemConstants {
 
     public static double FLOWER_DOWN = 0.7707;
 
-    public static double GOPOSITION = 0.4253;
+    public static double GOPOSITION = 0.4011;
 
-    public static double PUSHPOSITION = .82;
+    public static double STOPPOSITION = 0.2512;
 
+    public static double PUSHPOSITION = 0.7707;
     public enum TrackingGoal{
         REDFRONT, REDBACK, BLUEFRONT, BLUEBACK;
     }
