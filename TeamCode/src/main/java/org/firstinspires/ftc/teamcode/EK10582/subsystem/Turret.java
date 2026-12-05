@@ -34,11 +34,12 @@ public class Turret extends Subsystem {
     private double currentLaunchVelocity = 0;
     private final ElapsedTime launchTimer = new ElapsedTime();
 
-    public static double P = 0.23, I = 0, D = 0, F = 14.85;
+    public static double P = 0.23, I = 0, D = 0, F = 16.25;
     public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;
     public boolean activeLaunch;
+    public boolean reverseLaunch;
     public boolean manualOverride;
     public double turretSpinPower;
     boolean latePress = false;
@@ -70,11 +71,11 @@ public class Turret extends Subsystem {
 
     public double targetLaunchVelocity;
 
-    public static double launch_basev = 1020;
+    public static double launch_basev = 930;
 
-    public static double launch_increment = 10;
+    public static double launch_increment = 2.0833;
 
-    public static double launch_maxv = 2400;
+    public static double launch_maxv = 1100;
 
     public Pose pose;
 
@@ -382,7 +383,10 @@ public class Turret extends Subsystem {
                         limitLaunchVelocity(targetLaunchVelocity);
 
                 Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
-            } else {
+            }
+            else if (reverseLaunch) {
+                Robot.getInstance().launchMotor.setVelocity(-0.2);
+            }else {
                 Robot.getInstance().launchMotor.setPower(0);
                 currentLaunchVelocity = Robot.getInstance().launchMotor.getVelocity();
                 launchTimer.reset();

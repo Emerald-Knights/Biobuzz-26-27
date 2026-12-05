@@ -41,14 +41,16 @@ public class AutonShoot extends Action {
         switch (currentState) {
             //kinda same logic as the AutonIntake unstuck idea
             case UNSTUCK:
-                Robot.getInstance().intake.reverseIntake = true;
+//                Robot.getInstance().intake.reverseIntake = true;
+                Robot.getInstance().turret.reverseLaunch = true;
                 if (stateTimer.milliseconds() >= 2500) {
                     setInternalState(State.WAIT);
                 }
                 break;
 
             case WAIT:
-                Robot.getInstance().intake.reverseIntake = false;
+//                Robot.getInstance().intake.reverseIntake = false;
+                Robot.getInstance().turret.reverseLaunch = false;
                 Robot.getInstance().turret.activeLaunch = true;
                 if (stateTimer.milliseconds() >= 5000) {
                     setInternalState(State.SHOOT);
@@ -80,7 +82,7 @@ public class AutonShoot extends Action {
 
     private void stopAll() {
         Robot.getInstance().turret.activeLaunch = false;
-        Robot.getInstance().intake.activeIntake = true;
+        Robot.getInstance().intake.activeIntake = true; //am i tweaking or should these both be false
         Robot.getInstance().transfer.activeTransfer = true;
 //        Robot.getInstance().transferServo.setPosition(SubsystemConstants.GOPOSITION);
 //        Robot.getInstance().inServo.setPosition(SubsystemConstants.TRANSFER_REST);

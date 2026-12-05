@@ -31,6 +31,7 @@ public class Drive extends EKLinear {
             //driver 2 controls
             robot.intake.reverseIntake = driverStation.gamepad2.b;
             robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
+            robot.turret.reverseLaunch = driverStation.gamepad2.left_bumper;
 
             // turret target goal
             if (driverStation.gamepad2.dpad_up) {

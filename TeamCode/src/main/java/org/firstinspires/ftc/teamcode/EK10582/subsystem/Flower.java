@@ -17,33 +17,32 @@ public class Flower extends Subsystem {
         DOWN
     }
 
-    public State state = State.MEDIUM;
+    public State state = State.UP;
 
     private double targetPosition = Double.NaN;
 
     public void cycleState() {
+        if (state == State.UP) {
+            state = State.MEDIUM;
+        }
         switch (state) {
+            case MEDIUM:
+                state = State.DOWN;
+                break;
             case DOWN:
                 state = State.MEDIUM;
-                break;
-            case MEDIUM:
-                state = State.UP;
-                break;
-            case UP:
-                state = State.DOWN;
                 break;
         }
     }
 
     public void init(boolean isAuton) {
-        state = State.MEDIUM;
+        state = State.UP;
         targetPosition = Double.NaN;
     }
 
     public void update(boolean isAuton) {
         if (isAuton)
             return;
-
 
         double position;
         switch (state) {
@@ -67,7 +66,7 @@ public class Flower extends Subsystem {
     }
 
     public void stop() {
-        Robot.getInstance().flowerServo.setPosition(FLOWER_UP);
+        Robot.getInstance().flowerServo.setPosition(FLOWER_MEDIUM);
     }
 
     public void printToTelemetry(Telemetry telemetry) {

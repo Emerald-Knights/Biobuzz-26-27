@@ -60,7 +60,8 @@ import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
 public class FlywheelPIDFTuner extends LinearOpMode {
 
     //the speed the wheel should go to when it is on, in encoder ticks per second (same unit the match code uses)
-    public static double targetVelocity = 1500;
+    public static double targetVelocity = 1300;
+
 
     //how close the real speed has to be to the target to count as "there", in ticks per second
     public static double readyTolerance = 40;
@@ -92,7 +93,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
         //get the launch wheel motor, using the same name as Robot.java
         DcMotorEx launchMotor = hardwareMap.get(DcMotorEx.class, "launchMotor");
         //same direction as Robot.java, so positive velocity means the same thing as in a match
-        launchMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        launchMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         //same as Turret.java: brake when no power is asked for
         launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         //this mode lets the hub hold a velocity using P, I, D and F

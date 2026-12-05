@@ -5,7 +5,7 @@ public class SubsystemConstants {
 
 
     public static double FLOWER_UP = 0.2577;
-    public static double FLOWER_MEDIUM = 0.611;
+    public static double FLOWER_MEDIUM = 0.;
 
     public static double FLOWER_DOWN = 0.7707;
 
