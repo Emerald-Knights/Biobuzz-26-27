@@ -45,6 +45,8 @@ public class TurretTwo extends Subsystem {
     public boolean activeLaunch;
     public boolean reverseLaunch;
     public boolean turretMega;
+
+    public static double megaSpeedTolerance = 30;
     public boolean manualOverride;
     public double turretSpinPower;
     boolean latePress = false;
@@ -394,23 +396,29 @@ public class TurretTwo extends Subsystem {
 
         if (turretMega) {
 
-            if (turretMegaTimer.milliseconds() >= 5200 ) {
-                activeLaunch = true;
-                Robot.getInstance().intake.activeIntake = true;
+            Intake intake = Robot.getInstance().intake;
+            Transfer tranfer = Robot.getInstance().transfer;
 
+            if (turretMegaTimer.milliseconds() < 200 ) {
+                activeLaunch = false;
+                reverseLaunch = true;
+                intake.activeIntake = false;
+                intake.reverseIntake = true;
+                tranfer.transfer = false;
             }
-            else if (turretMegaTimer.milliseconds() >= 200) {
+            else{
+                double flywheelSpeed = Robot.getInstance().launchMotor.getVelocity();
+                boolean atSpeed = Math.abs(targetLaunchVelocity - flywheelSpeed) < megaSpeedTolerance;
+                boolean feed = atSpeed || turretMegaTimer.milliseconds() >= 5200;
 
                 reverseLaunch = false;
                 activeLaunch = true;
-                Robot.getInstance().intake.reverseIntake = false;
+                intake.activeIntake = feed;
+                intake.reverseIntake = false;
+                tranfer.activeTransfer = true;
+                tranfer.transfer = feed;
 
             }
-            else {
-                reverseLaunch = true;
-                Robot.getInstance().intake.reverseIntake = true;
-            }
-
 
         }
 

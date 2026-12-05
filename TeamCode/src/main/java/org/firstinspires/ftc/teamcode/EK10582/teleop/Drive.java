@@ -26,12 +26,20 @@ public class Drive extends EKLinear {
                     robot.mecanumDrive.slowMode = 0.5;
             }
 
-            robot.intake.activeIntake = driverStation.gamepad1.right_bumper;
+            // mega shot: runs while driver 2 holds Y
+            robot.turret.turretMega = driverStation.gamepad2.y;
 
-            //driver 2 controls
-            robot.intake.reverseIntake = driverStation.gamepad2.b;
-            robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
-            robot.turret.reverseLaunch = driverStation.gamepad2.left_bumper;
+            // while mega is running it controls the intake, flywheel and transfer, so the buttons are ignored
+            if (!robot.turret.turretMega) {
+                robot.intake.activeIntake = driverStation.gamepad1.right_bumper;
+
+                //driver 2 controls
+                robot.intake.reverseIntake = driverStation.gamepad2.b;
+                robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
+                robot.turret.reverseLaunch = driverStation.gamepad2.left_bumper;
+
+                robot.transfer.transfer = driverStation.gamepad1.right_bumper;
+            }
 
             // turret target goal
             if (driverStation.gamepad2.dpad_up) {
@@ -52,7 +60,6 @@ public class Drive extends EKLinear {
                 robot.flower.cycleState();
             }
 
-            robot.transfer.transfer = driverStation.gamepad1.right_bumper;
             // Transfer toggle logic on LB1 press
             if (driverStation.getLB1()) {
                 if (robot.transfer.activeTransfer) {

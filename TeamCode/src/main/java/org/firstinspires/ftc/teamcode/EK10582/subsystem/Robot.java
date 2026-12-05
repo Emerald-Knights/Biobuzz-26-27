@@ -51,7 +51,7 @@ public class Robot {
     public Transfer transfer = new Transfer();
     //public Unstuck unstuck = new Unstuck();
 
-    public Turret turret = new Turret();
+    public TurretTwo turret = new TurretTwo();
 
     //Lists of active subsystems and telemetry
     public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
