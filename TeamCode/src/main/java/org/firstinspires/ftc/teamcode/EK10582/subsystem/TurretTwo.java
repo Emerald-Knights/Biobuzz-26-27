@@ -14,6 +14,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.acmerobotics.dashboard.config.Config;
@@ -28,13 +29,16 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class TurretTwo extends Subsystem {
 
     public Follower follower;
+
+    private final ElapsedTime turretMegaTimer = new ElapsedTime();
+    private boolean lastTurretMega = false;
     private final ElapsedTime imuTimer = new ElapsedTime();
     public static double launchSlewRate = 8000; // ticks/sec^2
 
     private double currentLaunchVelocity = 0;
     private final ElapsedTime launchTimer = new ElapsedTime();
 
-    public static double P = 0.23, I = 0, D = 0, F = 14.85;
+    public static double P = 0.23, I = 0, D = 0, F = 16.25;
     public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;
@@ -44,6 +48,13 @@ public class TurretTwo extends Subsystem {
     public boolean manualOverride;
     public double turretSpinPower;
     boolean latePress = false;
+
+    public static double NOMINAL_VOLTAGE = 12.9;   // battery voltage when F was tuned
+    public static double voltageAlpha = 0.2;       // smoothing for the voltage reading
+    private VoltageSensor batterySensor;
+    private double voltageFilt = NOMINAL_VOLTAGE;
+    private double lastAppliedF = 0;
+    private final ElapsedTime voltageTimer = new ElapsedTime();
 
     public double wantedTurretAngle;
 
@@ -72,11 +83,11 @@ public class TurretTwo extends Subsystem {
 
     public double targetLaunchVelocity;
 
-    public static double launch_basev = 1020;
+    public static double launch_basev = 930;
 
-    public static double launch_increment = 10;
+    public static double launch_increment = 2.083333;
 
-    public static double launch_maxv = 2400;
+    public static double launch_maxv = 1100;
 
     public Pose pose;
 
@@ -330,6 +341,9 @@ public class TurretTwo extends Subsystem {
         lastImuTime = imuTimer.seconds();
         lastYawDeg = Math.toDegrees(follower.pose().heading());
         imuTimer.reset();
+
+        batterySensor = Robot.getInstance().hardwareMap.voltageSensor.iterator().next();
+        voltageFilt = batterySensor.getVoltage();
     }
 
 
@@ -374,11 +388,11 @@ public class TurretTwo extends Subsystem {
             turretUpdate(currentHeading, yawRateDegPerSec);
 
         }
+        
+        if (turretMega && !lastTurretMega) turretMegaTimer.reset();
+        lastTurretMega = turretMega;
 
         if (turretMega) {
-
-            ElapsedTime turretMegaTimer = new ElapsedTime();
-            turretMegaTimer.reset();
 
             if (turretMegaTimer.milliseconds() >= 5200 ) {
                 activeLaunch = true;
@@ -405,6 +419,19 @@ public class TurretTwo extends Subsystem {
         targetLaunchVelocity = launch_basev + launch_increment * distance;
         targetLaunchVelocity = Range.clip(targetLaunchVelocity-100, 0, launch_maxv);
 
+        if (voltageTimer.seconds() > 0.25) {
+            voltageTimer.reset();
+            voltageFilt += voltageAlpha * (batterySensor.getVoltage() - voltageFilt);
+
+            double compF = F * (NOMINAL_VOLTAGE / voltageFilt);
+            if (Math.abs(compF - lastAppliedF) > 0.01 * F) {
+                Robot.getInstance().launchMotor.setPIDFCoefficients(
+                        DcMotor.RunMode.RUN_USING_ENCODER,
+                        new PIDFCoefficients(P, I, D, compF));
+                lastAppliedF = compF;
+            }
+        }
+
         if (!isAuton) {
             if (activeLaunch) {
                 double limitedVelocity =
@@ -413,7 +440,7 @@ public class TurretTwo extends Subsystem {
                 Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
             }
             else if (reverseLaunch) {
-                Robot.getInstance().launchMotor.setVelocity(-0.2);
+                Robot.getInstance().launchMotor.setPower(-0.2);
             }else {
                 Robot.getInstance().launchMotor.setPower(0);
                 currentLaunchVelocity = Robot.getInstance().launchMotor.getVelocity();

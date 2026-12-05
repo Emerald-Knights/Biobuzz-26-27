@@ -10,10 +10,12 @@ import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstant
 import static org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TurretStates.SEMIMANUAL;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.acmerobotics.dashboard.config.Config;
@@ -43,6 +45,13 @@ public class Turret extends Subsystem {
     public boolean manualOverride;
     public double turretSpinPower;
     boolean latePress = false;
+
+    public static double NOMINAL_VOLTAGE = 12.9;   // battery voltage when F was tuned
+    public static double voltageAlpha = 0.2;
+    private VoltageSensor batterySensor;
+    private double voltageFilt = NOMINAL_VOLTAGE;
+    private double lastAppliedF = 0;
+    private final ElapsedTime voltageTimer = new ElapsedTime();
 
     public double wantedTurretAngle;
 
@@ -321,6 +330,8 @@ public class Turret extends Subsystem {
             follower.setPose(new Pose(56, 8, Math.toRadians(90))); // Fallback for testing TeleOp directly
         }        PIDFCoefficients pidfCoefficients =  new PIDFCoefficients(P,I,D,F);
         PIDFCoefficients turretpidf = new PIDFCoefficients(kP,0,kD,kFF);
+        // Flywheel direction: overrides the REVERSE set in Robot.init(). Flip back to REVERSE to undo.
+        Robot.getInstance().launchMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         Robot.getInstance().launchMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
         Robot.getInstance().launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         Robot.getInstance().spinMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, turretpidf);
@@ -329,10 +340,16 @@ public class Turret extends Subsystem {
         lastImuTime = imuTimer.seconds();
         lastYawDeg = Math.toDegrees(follower.pose().heading());
         imuTimer.reset();
+
+        batterySensor = Robot.getInstance().hardwareMap.voltageSensor.iterator().next();
+        voltageFilt = batterySensor.getVoltage();
+
     }
 
 
     public void update(boolean isAuton) {
+
+
         follower.update();
         pose = follower.pose();
         StaticStore.currentPose = pose;
@@ -377,6 +394,19 @@ public class Turret extends Subsystem {
         targetLaunchVelocity = launch_basev + launch_increment * distance;
         targetLaunchVelocity = Range.clip(targetLaunchVelocity-100, 0, launch_maxv);
 
+        if (voltageTimer.seconds() > 0.25) {
+            voltageTimer.reset();
+            voltageFilt += voltageAlpha * (batterySensor.getVoltage() - voltageFilt);
+
+            double compF = F * (NOMINAL_VOLTAGE / voltageFilt);
+            if (Math.abs(compF - lastAppliedF) > 0.01 * F) {
+                Robot.getInstance().launchMotor.setPIDFCoefficients(
+                        DcMotor.RunMode.RUN_USING_ENCODER,
+                        new PIDFCoefficients(P, I, D, compF));
+                lastAppliedF = compF;
+            }
+        }
+
         if (!isAuton) {
             if (activeLaunch) {
                 double limitedVelocity =
@@ -385,7 +415,7 @@ public class Turret extends Subsystem {
                 Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
             }
             else if (reverseLaunch) {
-                Robot.getInstance().launchMotor.setVelocity(-0.2);
+                Robot.getInstance().launchMotor.setPower(-0.2);
             }else {
                 Robot.getInstance().launchMotor.setPower(0);
                 currentLaunchVelocity = Robot.getInstance().launchMotor.getVelocity();
