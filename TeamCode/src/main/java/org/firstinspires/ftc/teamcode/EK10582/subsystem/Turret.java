@@ -20,7 +20,6 @@ import com.acmerobotics.dashboard.config.Config;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.EK10582.StaticStore;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -30,7 +29,10 @@ public class Turret extends Subsystem {
 
     public Follower follower;
     private final ElapsedTime imuTimer = new ElapsedTime();
+    public static double launchSlewRate = 8000; // ticks/sec^2
 
+    private double currentLaunchVelocity = 0;
+    private final ElapsedTime launchTimer = new ElapsedTime();
 
     public static double P = 0.23, I = 0, D = 0, F = 14.85;
     public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
@@ -108,7 +110,7 @@ public class Turret extends Subsystem {
         return error;
     }
 
-    public void turretStop() {
+    public void flyWheelStop() {
         Robot.getInstance().launchMotor.setPower(0);
     }
 
@@ -165,6 +167,26 @@ public class Turret extends Subsystem {
             targetY = 56;
         }
         distance = Math.hypot(targetX - xPose, targetY - yPose);
+    }
+    // slew rate limiter for flywheel
+    public double limitLaunchVelocity(double targetVelocity) {
+
+        double dt = launchTimer.seconds();
+        launchTimer.reset();
+
+        double maxChange = launchSlewRate * dt * 2;
+
+        double velocityChange = targetVelocity - currentLaunchVelocity;
+
+        velocityChange = Range.clip(
+                velocityChange,
+                -maxChange,
+                maxChange
+        );
+
+        currentLaunchVelocity += velocityChange;
+
+        return currentLaunchVelocity;
     }
 
     public void turretUpdate(double currentHeading, double robotYawRateDegPerSec) {
@@ -273,6 +295,8 @@ public class Turret extends Subsystem {
     }
 
     public void init(boolean isAuton) {
+        launchTimer.reset();
+        currentLaunchVelocity = 0;
         manualOverride = false;
         if (isAuton){
             currentState = MANUAL;
@@ -300,7 +324,7 @@ public class Turret extends Subsystem {
         Robot.getInstance().launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         Robot.getInstance().spinMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, turretpidf);
         Robot.getInstance().spinMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        currentHeading = getYawDeg();
+        currentHeading = Math.toDegrees(pose.heading());
         lastImuTime = imuTimer.seconds();
         lastYawDeg = Math.toDegrees(follower.pose().heading());
         imuTimer.reset();
@@ -350,13 +374,19 @@ public class Turret extends Subsystem {
         }
 
         targetLaunchVelocity = launch_basev + launch_increment * distance;
-        targetLaunchVelocity = Range.clip(targetLaunchVelocity, 0, launch_maxv);
+        targetLaunchVelocity = Range.clip(targetLaunchVelocity-100, 0, launch_maxv);
 
         if (!isAuton) {
-            if(activeLaunch){
-                Robot.getInstance().launchMotor.setVelocity(targetLaunchVelocity);
-            }else{
-                Robot.getInstance().launchMotor.setVelocity(0);
+            if (activeLaunch) {
+                double limitedVelocity =
+                        limitLaunchVelocity(targetLaunchVelocity);
+
+                Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
+            } else {
+                Robot.getInstance().launchMotor.setPower(0);
+                currentLaunchVelocity = Robot.getInstance().launchMotor.getVelocity();
+                launchTimer.reset();
+
             }
         }
 
@@ -398,6 +428,15 @@ public class Turret extends Subsystem {
         telemetry.addData("kP", kP);
         telemetry.addData("kD", kD);
         telemetry.addData("kFF", kFF);
+        telemetry.addData("Flywheel Target",
+                targetLaunchVelocity);
+
+        telemetry.addData("Flywheel Actual",
+                Robot.getInstance().launchMotor.getVelocity());
+
+        telemetry.addData("Flywheel Error",
+                targetLaunchVelocity -
+                        Robot.getInstance().launchMotor.getVelocity());
     }
 }
 

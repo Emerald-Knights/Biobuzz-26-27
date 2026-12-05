@@ -6,32 +6,38 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Transfer extends Subsystem{
 
-    private double targetPosition = Double.NaN;
     public boolean activeTransfer;
+    public boolean reverseTransfer;
+    public boolean transfer;
+    public double power = 0;
 
 
     public void init(boolean isAuton) {
-        targetPosition = Double.NaN;
-        Robot.getInstance().transferServo.setPosition(GOPOSITION);
-        activeTransfer = false;
+        activeTransfer = true;
+        reverseTransfer = false;
     }
 
     public void update(boolean isAuton) {
-
         if (activeTransfer) {
-            Robot.getInstance().transferServo.setPosition(STOPPOSITION);
+            power = 0.25;
+        } else if (reverseTransfer) {
+            power = -0.25;
+        } else {
+            power = 0.0;
         }
-        else {
-            Robot.getInstance().transferServo.setPosition(GOPOSITION);
+
+        if (transfer) {
+            Robot.getInstance().transferServo.setPower(power);
+        } else {
+            Robot.getInstance().transferServo.setPower(0.0);
         }
     }
 
     public void stop() {
-        Robot.getInstance().transferServo.setPosition(GOPOSITION);
     }
 
     public void printToTelemetry(Telemetry telemetry) {
-        telemetry.addData("Transfer State: ", Robot.getInstance().transferServo.getPosition());
+        telemetry.addData("Transfer State: ", Robot.getInstance().transferServo.getPower());
     }
 
 }

@@ -19,37 +19,30 @@ public class Drive extends EKLinear {
             robot.mecanumDrive.rx = driverStation.getRightStickX();
 
             //slowmode
-
-            if (driverStation.getLB1()){
+            if (driverStation.getA1()) {
                 if (robot.mecanumDrive.slowMode == 0.5)
                     robot.mecanumDrive.slowMode = 0.8;
                 else
                     robot.mecanumDrive.slowMode = 0.5;
             }
 
-            robot.intake.activeIntake= driverStation.gamepad1.right_bumper;
-
+            robot.intake.activeIntake = driverStation.gamepad1.right_bumper;
 
             //driver 2 controls
-
-            robot.intake.reverseIntake= driverStation.gamepad2.b;
-
+            robot.intake.reverseIntake = driverStation.gamepad2.b;
             robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
 
             // turret target goal
-            if(driverStation.gamepad2.dpad_up){
+            if (driverStation.gamepad2.dpad_up) {
                 robot.turret.currentTargetGoal = SubsystemConstants.TrackingGoal.REDFRONT;
                 robot.turret.onNoTarget();
-                }
-            else if (driverStation.gamepad2.dpad_down){
+            } else if (driverStation.gamepad2.dpad_down) {
                 robot.turret.currentTargetGoal = SubsystemConstants.TrackingGoal.REDBACK;
                 robot.turret.onNoTarget();
-            }
-            else if(driverStation.gamepad2.dpad_left){
+            } else if (driverStation.gamepad2.dpad_left) {
                 robot.turret.currentTargetGoal = SubsystemConstants.TrackingGoal.BLUEBACK;
                 robot.turret.onNoTarget();
-            }
-            else if(driverStation.gamepad2.dpad_right){
+            } else if (driverStation.gamepad2.dpad_right) {
                 robot.turret.currentTargetGoal = SubsystemConstants.TrackingGoal.BLUEFRONT;
                 robot.turret.onNoTarget();
             }
@@ -58,19 +51,30 @@ public class Drive extends EKLinear {
                 robot.flower.cycleState();
             }
 
-            robot.transfer.activeTransfer = driverStation.gamepad2.y;
-            robot.unstuck.activeUnstuck = driverStation.gamepad2.x;
+            robot.transfer.transfer = driverStation.gamepad1.right_bumper;
+            // Transfer toggle logic on LB1 press
+            if (driverStation.getLB1()) {
+                if (robot.transfer.activeTransfer) {
+                    robot.transfer.activeTransfer = false;
+                    robot.transfer.reverseTransfer = true;
+                } else {
+                    if (robot.transfer.reverseTransfer) {
+                        robot.transfer.reverseTransfer = false;
+                        robot.transfer.activeTransfer = true;
+                    }
+                }
+            }
 
-            robot.turret.turretRotationInput = driverStation.gamepad2.left_stick_x; //controls the spin
+            robot.turret.turretRotationInput = driverStation.gamepad2.left_stick_x; // controls the spin
             if (driverStation.getLB2()) {
                 robot.turret.cycleState();
             }
 
             telemetry.addData("Reset: ", driverStation.getReset());
             telemetry.addData("rawRB", gamepad2.right_bumper);
-            robot.update();
 
+            // robot.update() MUST run every loop iteration outside of any conditional!
+            robot.update();
         }
     }
 }
-

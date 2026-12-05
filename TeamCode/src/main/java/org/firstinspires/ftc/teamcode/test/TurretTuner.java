@@ -125,7 +125,7 @@ public class TurretTuner extends EKLinear {
                 robot.flower.cycleState();
             }
 
-            robot.transfer.activeTransfer = gamepad2.y;
+            robot.transfer.activeTransfer = gamepad2.x;
 
             // ---------------- turret mode and spin (either gamepad) ----------------
 

@@ -13,8 +13,11 @@ public class AutonShoot extends Action {
 
 
     private enum State {
+
+        UNSTUCK,
+
+        WAIT,
         SHOOT,
-        SHOOTEND,
         FINISHED
     }
 
@@ -28,7 +31,7 @@ public class AutonShoot extends Action {
     public void start() {
         totalTimer.reset();
         stateTimer.reset();
-        setInternalState(State.SHOOT);
+        setInternalState(State.UNSTUCK);
     }
 
 
@@ -36,28 +39,29 @@ public class AutonShoot extends Action {
     public void update() {
 
         switch (currentState) {
-            case SHOOT:
-                //Robot.getInstance().launch.activeLaunch = true;
-//                Robot.getInstance().transferServo.setPosition(SubsystemConstants.GOPOSITION);
-                Robot.getInstance().launchMotor.setVelocity(1500);
-                Robot.getInstance().intakeMotor.setPower(0.8);
-                if (stateTimer.milliseconds() >= 5000) {
-                    setInternalState(State.SHOOTEND);
+            //kinda same logic as the AutonIntake unstuck idea
+            case UNSTUCK:
+                Robot.getInstance().intake.reverseIntake = true;
+                if (stateTimer.milliseconds() >= 2500) {
+                    setInternalState(State.WAIT);
                 }
                 break;
 
-            case SHOOTEND:
-                //Robot.getInstance().launch.activeLaunch = true;
-//                Robot.getInstance().transferServo.setPosition(SubsystemConstants.STOPPOSITION);
-                Robot.getInstance().launchMotor.setVelocity(1500);
-                Robot.getInstance().intakeMotor.setPower(0.8);
+            case WAIT:
+                Robot.getInstance().intake.reverseIntake = false;
+                Robot.getInstance().turret.activeLaunch = true;
+                if (stateTimer.milliseconds() >= 5000) {
+                    setInternalState(State.SHOOT);
+                }
+                break;
 
-                if (stateTimer.milliseconds() >= 275) {
+            case SHOOT:
+                Robot.getInstance().intake.activeIntake = true;
+                Robot.getInstance().transfer.activeTransfer = true;
+                if (stateTimer.milliseconds() >= 3500) {
                     setInternalState(State.FINISHED);
                 }
                 break;
-
-
             case FINISHED:
                 stopAll();
                 isComplete = true;
@@ -75,9 +79,9 @@ public class AutonShoot extends Action {
 
 
     private void stopAll() {
-        //Robot.getInstance().launch.activeLaunch = false;
-        Robot.getInstance().launchMotor.setPower(0.0);
-        Robot.getInstance().intakeMotor.setPower(0.0);
+        Robot.getInstance().turret.activeLaunch = false;
+        Robot.getInstance().intake.activeIntake = true;
+        Robot.getInstance().transfer.activeTransfer = true;
 //        Robot.getInstance().transferServo.setPosition(SubsystemConstants.GOPOSITION);
 //        Robot.getInstance().inServo.setPosition(SubsystemConstants.TRANSFER_REST);
     }

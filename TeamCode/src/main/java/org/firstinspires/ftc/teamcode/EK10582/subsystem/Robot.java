@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.EK10582.subsystem;
 
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -27,10 +29,11 @@ public class Robot {
     //launchMotor is turretMotor that shoots, spinMotor is the turret motor that rotates
     public DcMotorEx leftFront, leftBack, rightFront, rightBack, intakeMotor, launchMotor, spinMotor;
 
-    public Servo flowerServo, transferServo;
+    public Servo flowerServo;
 
-//
-//    public CRServo;
+    public CRServo transferServo;
+
+
 
     //public Limelight3A limelight;
 
@@ -46,13 +49,13 @@ public class Robot {
     public Flower flower = new Flower();
 
     public Transfer transfer = new Transfer();
-    public Unstuck unstuck = new Unstuck();
+    //public Unstuck unstuck = new Unstuck();
 
     public Turret turret = new Turret();
 
     //Lists of active subsystems and telemetry
-    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer, unstuck);
-    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer, unstuck);
+    public List<Subsystem> subsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
+    public List<Subsystem> telemetrySubsystems = Arrays.asList(mecanumDrive, intake, flower, turret, transfer);
 
     //Creates an arraylist called actions that stores all the actions that are currently being done
     private ArrayList<Action> actions = new ArrayList<Action>();
@@ -83,7 +86,7 @@ public class Robot {
 
         //servo hardwareMapping
         flowerServo = hardwareMap.get(Servo.class, "flowerServo");
-        transferServo = hardwareMap.get(Servo.class, "transferServo");
+        transferServo = hardwareMap.get(CRServo.class, "transferServo");
 //
 
 
@@ -101,6 +104,7 @@ public class Robot {
         leftBack.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         rightFront.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         rightBack.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        launchMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
 
         launchMotor.setDirection(DcMotorSimple.Direction.REVERSE);
