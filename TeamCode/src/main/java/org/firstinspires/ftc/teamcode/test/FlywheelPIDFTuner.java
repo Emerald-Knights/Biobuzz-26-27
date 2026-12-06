@@ -60,7 +60,12 @@ import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
 public class FlywheelPIDFTuner extends LinearOpMode {
 
     //the speed the wheel should go to when it is on, in encoder ticks per second (same unit the match code uses)
-    public static double targetVelocity = 1300;
+    public static double targetVelocity = 950;
+
+    //Maximum acceleration / slew rate for target velocity in ticks/sec per second
+    public static double maxAcceleration = 5000;
+    private double currentRampedVelocity = 0;
+    private final ElapsedTime loopTimer = new ElapsedTime();
 
 
     //how close the real speed has to be to the target to count as "there", in ticks per second
@@ -127,7 +132,14 @@ public class FlywheelPIDFTuner extends LinearOpMode {
 
         waitForStart();
 
+        loopTimer.reset();
+
         while (opModeIsActive()) {
+
+            // ---------------- loop timing for slew rate limiter ----------------
+            double dt = loopTimer.seconds();
+            loopTimer.reset();
+            dt = Math.max(dt, 1e-3);
 
             // ---------------- buttons ----------------
 
@@ -231,8 +243,16 @@ public class FlywheelPIDFTuner extends LinearOpMode {
             lastMode = mode;
 
             if (mode == Mode.ON) {
-                //ask the hub to hold the target velocity (same call the match code uses)
-                launchMotor.setVelocity(targetVelocity);
+                // Slew rate limit the target velocity
+                double maxDelta = maxAcceleration * dt;
+                if (currentRampedVelocity < targetVelocity) {
+                    currentRampedVelocity = Math.min(currentRampedVelocity + maxDelta, targetVelocity);
+                } else if (currentRampedVelocity > targetVelocity) {
+                    currentRampedVelocity = Math.max(currentRampedVelocity - maxDelta, targetVelocity);
+                }
+
+                //ask the hub to hold the ramped target velocity
+                launchMotor.setVelocity(currentRampedVelocity);
 
                 //the first time the speed is close enough to the target, save how long it took
                 if (!reachedTarget && Math.abs(targetVelocity - velocity) <= readyTolerance) {
@@ -243,6 +263,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                 highestVelocity = Math.max(highestVelocity, velocity);
 
             } else if (mode == Mode.TOP_SPEED_TEST) {
+                currentRampedVelocity = 0;
                 //full power
                 launchMotor.setPower(1);
 
@@ -259,6 +280,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                 }
 
             } else {
+                currentRampedVelocity = 0;
                 //off: same call the match code uses when it is not launching
                 launchMotor.setVelocity(0);
             }
@@ -268,7 +290,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
             allTelemetry.addData("WHEEL", mode);
             //shows 0 as the target when the wheel is off, so a Dashboard graph shows a clear step
             allTelemetry.addData("Target velocity", mode == Mode.ON ? targetVelocity : 0);
-            allTelemetry.addData("Real velocity", velocity);
+            allTelemetry.addData("Ramped target velocity", mode == Mode.ON ? currentRampedVelocity : 0);
 
             if (mode == Mode.ON) {
                 //how far the real speed is from the target right now

@@ -65,6 +65,15 @@ public class DriverStation {
         return out;
     }
 
+    boolean lateRB1 = false;
+    public boolean getRB1(){
+        boolean out;
+        out = gamepad1.right_bumper && !lateRB1;
+        lateRB1 = gamepad1.right_bumper;
+        return out;
+    }
+
+
     boolean lateDPADUP1 = false;
     public boolean getDPADUP1(){
         boolean out;

@@ -19,19 +19,26 @@ public class Drive extends EKLinear {
             robot.mecanumDrive.rx = driverStation.getRightStickX();
 
             //slowmode
-            if (driverStation.getA1()) {
+            if (driverStation.getLB1()) {
                 if (robot.mecanumDrive.slowMode == 0.5)
                     robot.mecanumDrive.slowMode = 0.8;
                 else
                     robot.mecanumDrive.slowMode = 0.5;
             }
 
-            robot.intake.activeIntake = driverStation.gamepad1.right_bumper;
-
             //driver 2 controls
-            robot.intake.reverseIntake = driverStation.gamepad2.b;
+            if (driverStation.gamepad2.b) {
+                robot.transfer.reverseTransfer = true;
+                robot.transfer.transfer = true;
+                robot.intake.reverseIntake = true;
+                robot.turret.reverseLaunch = true;
+            }
+            else if (!driverStation.gamepad2.b && !gamepad1.right_bumper){
+                robot.transfer.transfer = false;
+                robot.intake.reverseIntake = false;
+                robot.turret.reverseLaunch = false;
+            }
             robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
-            robot.turret.reverseLaunch = driverStation.gamepad2.left_bumper;
 
             // turret target goal
             if (driverStation.gamepad2.dpad_up) {
@@ -52,19 +59,19 @@ public class Drive extends EKLinear {
                 robot.flower.cycleState();
             }
 
-            robot.transfer.transfer = driverStation.gamepad1.right_bumper;
-            // Transfer toggle logic on LB1 press
-            if (driverStation.getLB1()) {
-                if (robot.transfer.activeTransfer) {
-                    robot.transfer.activeTransfer = false;
-                    robot.transfer.reverseTransfer = true;
-                } else {
-                    if (robot.transfer.reverseTransfer) {
-                        robot.transfer.reverseTransfer = false;
-                        robot.transfer.activeTransfer = true;
-                    }
-                }
+            // Transfer logic while RB1 is held down
+            if (gamepad1.right_bumper) {
+                robot.transfer.transfer = true;
+                robot.transfer.activeTransfer = true;
+                robot.turret.reverseLaunch = true;
+                robot.intake.activeIntake = true;
             }
+            else if (!driverStation.gamepad2.b && !gamepad1.right_bumper){
+                robot.transfer.transfer = false;
+                robot.turret.reverseLaunch = false;
+                robot.intake.activeIntake = false;
+            }
+
 
             robot.turret.turretRotationInput = driverStation.gamepad2.left_stick_x; // controls the spin
             if (driverStation.getLB2()) {
