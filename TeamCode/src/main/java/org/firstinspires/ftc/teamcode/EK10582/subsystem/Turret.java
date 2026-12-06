@@ -36,7 +36,7 @@ public class Turret extends Subsystem {
     private double currentLaunchVelocity = 0;
     private final ElapsedTime launchTimer = new ElapsedTime();
 
-    public static double P = 0.23, I = 0, D = 0, F = 16.25;
+    public static double P = 3, I = 0, D = 0.25, F = 18.6;
     public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;
@@ -80,11 +80,11 @@ public class Turret extends Subsystem {
 
     public double targetLaunchVelocity;
 
-    public static double launch_basev = 930;
+    public static double launch_basev = 1100;
 
     public static double launch_increment = 2.0833;
 
-    public static double launch_maxv = 1100;
+    public static double launch_maxv = 1300;
 
     public Pose pose;
 

@@ -28,6 +28,7 @@ public class Drive extends EKLinear {
 
             //driver 2 controls
             if (driverStation.gamepad2.b) {
+                robot.transfer.activeTransfer = false;
                 robot.transfer.reverseTransfer = true;
                 robot.transfer.transfer = true;
                 robot.intake.reverseIntake = true;
