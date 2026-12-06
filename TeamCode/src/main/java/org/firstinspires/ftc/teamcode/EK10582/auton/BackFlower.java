@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerUp;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonShoot;
+import org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal;
 
 import static com.pedropathing.api.Paths.*;
 
@@ -69,7 +70,7 @@ public class BackFlower extends AutonBase {
         run(sequential(
                 action(new AutonFlowerUp()),
                 follow(follower, shoot()),
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDBACK)),
                 follow(follower, park())
                 //remember to add a intake action
         ));

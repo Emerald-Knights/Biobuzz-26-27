@@ -14,6 +14,7 @@ import org.firstinspires.ftc.teamcode.EK10582.StaticStore;
 import org.firstinspires.ftc.teamcode.EK10582.EKLinear;
 import org.firstinspires.ftc.teamcode.EK10582.subsystem.Robot;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.Action;
+import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonShoot;
 import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -58,6 +59,8 @@ public abstract class AutonBase extends EKLinear {
                 StaticStore.currentPose = follower.pose();
             }
             Scheduler.execute();
+            //shows what the shoot action is doing: spinning up, feeding (and why it started), or done
+            allTelemetry.addData("SHOOT", AutonShoot.getStatus());
             autonTelemetry();
             robot.update(); //also sends telemetry, so autonTelemetry() has to run before this
         }

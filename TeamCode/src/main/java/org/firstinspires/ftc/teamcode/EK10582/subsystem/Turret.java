@@ -31,22 +31,29 @@ public class Turret extends Subsystem {
 
     public Follower follower;
     private final ElapsedTime imuTimer = new ElapsedTime();
-    public static double launchSlewRate = 8000; // ticks/sec^2
+    public static double launchSlewRate =5000; // ticks/sec^2
 
     private double currentLaunchVelocity = 0;
     private final ElapsedTime launchTimer = new ElapsedTime();
 
-    public static double P = 3, I = 0, D = 0.25, F = 18.6;
-    public static double kP = 0.014, kD = 0.00000, kFF = 0.0022;
+    //tuned with the Flywheel PIDF Tuner at target 1150. F was set by hand so the error sits near 0
+    public static double P = 55.25, I = 0, D = 0, F = 17.7;
+    public static double kP = .014, kD = 0.00000, kFF = 0.0022;
     public double turretRotationInput;
     public boolean aimAssist;
     public boolean activeLaunch;
     public boolean reverseLaunch;
     public boolean manualOverride;
+    //While this is true the turret is locked in place: its motor gets no power, so it does not
+    //turn, whatever mode it is in and whatever the stick is doing.
+    //TeleOp: true while gamepad 2's right bumper is held.
+    //Autonomous: true the whole time (set in init), so the turret never moves in autonomous
+    public boolean holdStill = false;
     public double turretSpinPower;
     boolean latePress = false;
 
-    public static double NOMINAL_VOLTAGE = 12.9;   // battery voltage when F was tuned
+    //battery voltage while the wheel was running when F was tuned
+    public static double NOMINAL_VOLTAGE = 12.94;
     public static double voltageAlpha = 0.2;
     private VoltageSensor batterySensor;
     private double voltageFilt = NOMINAL_VOLTAGE;
@@ -80,11 +87,19 @@ public class Turret extends Subsystem {
 
     public double targetLaunchVelocity;
 
-    public static double launch_basev = 1100;
+    public static double launch_basev = 1010;
 
-    public static double launch_increment = 2.0833;
+    public static double launch_increment = 2.3;
 
-    public static double launch_maxv = 1300;
+    public static double launch_maxv = 1200;
+
+    public static double launch_idlev = 850;
+
+    //how close the flywheel has to be to its target speed to count as "at speed", in ticks per second
+    public static double launch_readyTolerance = 40;
+
+    //true while launching and the flywheel is within launch_readyTolerance of its target speed
+    public boolean flywheelAtSpeed = false;
 
     public Pose pose;
 
@@ -303,18 +318,20 @@ public class Turret extends Subsystem {
                 break;
         }
     }
-
     public void init(boolean isAuton) {
         launchTimer.reset();
         currentLaunchVelocity = 0;
         manualOverride = false;
+        //the turret starts in MANUAL in both autonomous and TeleOp
+        //(TeleOp used to start in SEMIMANUAL)
+        currentState = MANUAL;
         if (isAuton){
-            currentState = MANUAL;
             Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             Robot.getInstance().spinMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        } else
-            currentState = SEMIMANUAL;
+        }
         activeLaunch = false;
+        //autonomous: locked in place for the whole run. TeleOp: free until the right bumper is held
+        holdStill = isAuton;
 
         follower = Constants.create(Robot.getInstance().hardwareMap);
 
@@ -368,10 +385,21 @@ public class Turret extends Subsystem {
         lastYawDeg = yawDeg;
 
 
-        if(currentState == MANUAL){
+        if (holdStill) {
+            //right bumper held (or autonomous): the turret is locked in place. No power to the turret motor, and
+            //the motor is set to BRAKE (in init), so it resists being pushed.
+            //This is checked first, so it beats the stick and the automatic aiming in every mode
+            Robot.getInstance().spinMotor.setPower(0);
+            lastPowerCmd = 0;
+            //clears the old aiming numbers, so if the turret is in SEMIMANUAL or AUTO it starts
+            //aiming fresh when the bumper is let go
+            onNoTarget();
+        }
+        else if(currentState == MANUAL){
             if(Math.abs(turretRotationInput) > 0.1){
                 turretSpinPower = turretRotationInput*0.4; //can change the increment value
-                Robot.getInstance().spinMotor.setPower(-turretSpinPower);
+                //stick left = turret left. This used to be -turretSpinPower, which turned it the wrong way
+                Robot.getInstance().spinMotor.setPower(turretSpinPower);
             }else{
                 Robot.getInstance().spinMotor.setPower(0);
             }
@@ -379,7 +407,8 @@ public class Turret extends Subsystem {
         else if (currentState == SEMIMANUAL){
             if(Math.abs(turretRotationInput) > 0.1){
                 turretSpinPower = turretRotationInput*0.25; //can change the increment value
-                Robot.getInstance().spinMotor.setPower(-turretSpinPower);
+                //same direction as MANUAL: stick left = turret left (used to be -turretSpinPower)
+                Robot.getInstance().spinMotor.setPower(turretSpinPower);
             }
             else {
                 turretUpdate(currentHeading, yawRateDegPerSec);
@@ -392,7 +421,7 @@ public class Turret extends Subsystem {
         }
 
         targetLaunchVelocity = launch_basev + launch_increment * distance;
-        targetLaunchVelocity = Range.clip(targetLaunchVelocity-100, 0, launch_maxv);
+        targetLaunchVelocity = Range.clip(targetLaunchVelocity, 0, launch_maxv);
 
         if (voltageTimer.seconds() > 0.25) {
             voltageTimer.reset();
@@ -407,19 +436,27 @@ public class Turret extends Subsystem {
             }
         }
 
+        //only true while launching, so it goes back to false as soon as launching stops
+        flywheelAtSpeed = false;
+
         if (!isAuton) {
             if (activeLaunch) {
                 double limitedVelocity =
                         limitLaunchVelocity(targetLaunchVelocity);
 
                 Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
+
+                //how far the real flywheel speed is from the speed we want
+                double speedError = targetLaunchVelocity - Robot.getInstance().launchMotor.getVelocity();
+                flywheelAtSpeed = Math.abs(speedError) <= launch_readyTolerance;
             }
             else if (reverseLaunch) {
                 Robot.getInstance().launchMotor.setPower(-0.2);
-            }else {
-                Robot.getInstance().launchMotor.setPower(0);
-                currentLaunchVelocity = Robot.getInstance().launchMotor.getVelocity();
+                currentLaunchVelocity = 0;
                 launchTimer.reset();
+            }else {
+                double limitedVelocity = limitLaunchVelocity(launch_idlev);
+                Robot.getInstance().launchMotor.setVelocity(limitedVelocity);
 
             }
         }

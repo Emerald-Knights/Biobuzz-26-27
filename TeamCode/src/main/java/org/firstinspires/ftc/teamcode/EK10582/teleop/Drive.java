@@ -32,14 +32,18 @@ public class Drive extends EKLinear {
                 robot.transfer.reverseTransfer = true;
                 robot.transfer.transfer = true;
                 robot.intake.reverseIntake = true;
-                robot.turret.reverseLaunch = true;
             }
-            else if (!driverStation.gamepad2.b && !gamepad1.right_bumper){
+            else if (!driverStation.gamepad2.b && !gamepad2.y){
                 robot.transfer.transfer = false;
                 robot.intake.reverseIntake = false;
-                robot.turret.reverseLaunch = false;
             }
+            // flywheel: right bumper launches. Y and B do not touch it.
+            // Commented out: B used to spin the flywheel backwards. Uncomment the next line to bring it back.
+//            robot.turret.reverseLaunch = driverStation.gamepad2.b;
+            robot.turret.reverseLaunch = false;
             robot.turret.activeLaunch = driverStation.gamepad2.right_bumper;
+            // while the right bumper is held, the turret is locked in place and does not turn (see Turret.holdStill)
+            robot.turret.holdStill = driverStation.gamepad2.right_bumper;
 
             // turret target goal
             if (driverStation.gamepad2.dpad_up) {
@@ -60,17 +64,27 @@ public class Drive extends EKLinear {
                 robot.flower.cycleState();
             }
 
-            // Transfer logic while RB1 is held down
-            if (gamepad1.right_bumper) {
+            // Intake while gamepad2 Y is held down
+            if (gamepad2.y) {
                 robot.transfer.transfer = true;
-                robot.transfer.activeTransfer = true;
-                robot.turret.reverseLaunch = true;
+                // servo runs in reverse, against the intake
+                robot.transfer.activeTransfer = false;
+                robot.transfer.reverseTransfer = true;
                 robot.intake.activeIntake = true;
             }
-            else if (!driverStation.gamepad2.b && !gamepad1.right_bumper){
+            else if (!driverStation.gamepad2.b && !gamepad2.y){
                 robot.transfer.transfer = false;
-                robot.turret.reverseLaunch = false;
                 robot.intake.activeIntake = false;
+            }
+
+            // Right bumper (launching): the servo is off until the flywheel is at launch speed
+            // (within Turret.launch_readyTolerance of the target), then it feeds forward at Transfer.feedSpeed.
+            // It does the same thing whether or not Y is held.
+            // This must stay after the Y block so it wins over it.
+            if (driverStation.gamepad2.right_bumper) {
+                robot.transfer.transfer = robot.turret.flywheelAtSpeed;
+                robot.transfer.activeTransfer = true;
+                robot.transfer.reverseTransfer = false;
             }
 
 
@@ -78,6 +92,11 @@ public class Drive extends EKLinear {
             if (driverStation.getLB2()) {
                 robot.turret.cycleState();
             }
+
+            // First line on the screen. True only while the right bumper is held AND the flywheel is at
+            // launch speed, which is exactly when the servo is feeding. False the rest of the time.
+            boolean readyToShoot = driverStation.gamepad2.right_bumper && robot.turret.flywheelAtSpeed;
+            allTelemetry.addData("READY TO SHOOT", readyToShoot);
 
             telemetry.addData("Reset: ", driverStation.getReset());
             telemetry.addData("rawRB", gamepad2.right_bumper);

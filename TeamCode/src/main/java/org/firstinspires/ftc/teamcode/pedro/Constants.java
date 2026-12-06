@@ -8,9 +8,14 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
+import com.pedropathing.localization.Localizer;
 import com.pedropathing.revhub.localizers.Encoder;
+import com.pedropathing.revhub.localizers.RevHubIMU;
 import com.pedropathing.revhub.localizers.ThreeWheelConfig;
+import com.pedropathing.revhub.localizers.ThreeWheelIMUConfig;
+import com.pedropathing.revhub.localizers.ThreeWheelIMULocalizer;
 import com.pedropathing.revhub.localizers.ThreeWheelLocalizer;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -60,6 +65,37 @@ public class Constants {
         c.strafeEncoderDirection.set(Encoder.REVERSE);
     });
 
+    // true  = the robot's heading comes from the Control Hub's gyro (IMU).
+    // false = heading comes from the two side tracking wheels, like before.
+    // The gyro is used because the spinning flywheel makes the tracking-wheel heading creep.
+    public static boolean useGyroHeading = true;
+
+    // Same tracking wheels and the same numbers as localizerConfig above, plus the gyro.
+    public static ThreeWheelIMUConfig gyroLocalizerConfig = new ThreeWheelIMUConfig(c -> {
+        c.leftEncoderName.set("rightFront");
+        c.rightEncoderName.set("rightBack");
+        c.strafeEncoderName.set("leftBack");
+        // the gyro's name in the robot configuration (same one Robot.java uses)
+        c.imuName.set("imu");
+        // how the Control Hub is mounted: REV logo faces right, USB ports face up
+        c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP)));
+        c.leftPodY.set(6.279894018154288);
+        c.rightPodY.set(-6.583147204752397);
+        c.strafePodX.set(-4.732637236617522);
+        c.forwardTicksToInches.set(0.0019562586923902465);
+        c.strafeTicksToInches.set(0.001981178801386825);
+        // 0 on purpose. This number is only used when the gyro says the robot is not turning.
+        // In that case the library falls back to the tracking wheels for heading, which is exactly
+        // when the flywheel makes them creep. At 0 the fallback adds nothing, so heading is gyro only.
+        // (The old value was 0.001967449831237681.)
+        c.turnTicksToRadians.set(0.0);
+        c.leftEncoderDirection.set(Encoder.FORWARD);
+        c.rightEncoderDirection.set(Encoder.REVERSE);
+        c.strafeEncoderDirection.set(Encoder.REVERSE);
+    });
+
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
         Controller primaryTranslationalForward = Controller.proportional(0.26620192904657325);
         Controller secondaryTranslationalForward = Controller.proportional(0.09835449973616185);
@@ -85,8 +121,13 @@ public class Constants {
     });
 
     public static Follower create(HardwareMap h) {
+        // pick where the heading comes from: the gyro, or the tracking wheels
+        Localizer localizer = useGyroHeading
+                ? new ThreeWheelIMULocalizer(h, gyroLocalizerConfig)
+                : new ThreeWheelLocalizer(h, localizerConfig);
+
         return new Follower(
-                new ThreeWheelLocalizer(h, localizerConfig),
+                localizer,
                 new Mecanum(h, drivetrainConfig),
                 new Foresight(foresightConfig));
     }

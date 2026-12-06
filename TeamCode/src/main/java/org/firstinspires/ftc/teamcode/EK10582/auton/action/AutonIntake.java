@@ -47,13 +47,9 @@ public class AutonIntake extends Action {
 
         switch (currentState) {
             case SPIN:
+                //pull balls in for the whole time
                 Robot.getInstance().intake.activeIntake = true;
-                // the idea here is that it'll intake for a little then outtake for a little to make sure the balls aren't completely stuck yk but this requires fine tuning and testing
-                if (stateTimer.milliseconds() >= durationMs - 2000) {
-                    Robot.getInstance().intake.activeIntake = false;
-                    Robot.getInstance().intake.reverseIntake = true;
-                    Robot.getInstance().transfer.reverseTransfer = true;
-                }
+                Robot.getInstance().intake.reverseIntake = false;
                 if (stateTimer.milliseconds() >= durationMs) {
                     setInternalState(State.FINISHED);
                 }
@@ -74,7 +70,9 @@ public class AutonIntake extends Action {
     }
 
     private void stopAll() {
+        //intake fully off: not pulling in and not pushing out
         Robot.getInstance().intake.activeIntake = false;
+        Robot.getInstance().intake.reverseIntake = false;
 //        Robot.getInstance().inServo.setPosition(SubsystemConstants.TRANSFER_REST);
     }
 

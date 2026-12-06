@@ -23,11 +23,16 @@ import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
  * It changes the SAME numbers the match code uses (Turret.P, Turret.I, Turret.D, Turret.F).
  * Only the launch wheel moves in this op mode. Nothing else on the robot runs.
  *
+ * Like in a match, the wheel spins at the idle speed (Turret.launch_idlev) whenever it is not launching.
+ * It starts spinning as soon as you press start. To stop it, stop the op mode.
+ * All times are measured from idle speed to the target, because that is what happens in a match.
+ * (To test from a full stop instead, set launch_idlev to 0 on FTC Dashboard.)
+ *
  * SAFETY: keep hands, hair and loose things away from the wheel. Use a fully charged battery.
  *
  * Gamepad 1
- *   Y                 launch wheel on / off (on = go to the target velocity)
- *   hold left bumper  top speed test: full power while held (only works when the wheel is off)
+ *   Y                 launch on / off (on = go to the target velocity, off = back to idle speed)
+ *   hold left bumper  top speed test: full power while held (only works when launch is off)
  *   X                 use the "Suggested F" from the top speed test as F
  *   dpad left/right   pick which number to change (P, I, D, F, target velocity)
  *   dpad up/down      make that number bigger / smaller by one step
@@ -35,11 +40,12 @@ import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
  *   B                 make the step 10 times smaller
  *
  * HOW TO TUNE (do the steps in this order)
- *   1. Top speed test: with the wheel stopped, hold left bumper for at least 3 seconds, then let go.
+ *   1. Top speed test: with the wheel at idle speed, hold left bumper for at least 3 seconds.
+ *      While holding, read the battery voltage on the Driver Station screen and write it down. Then let go.
  *      The screen now shows "Top speed", "Suggested F" and "Best possible time".
- *      "Best possible time" is how long full power took to reach the target. No tuning can beat it.
+ *      "Best possible time" is how long full power took to go from idle to the target. No tuning can beat it.
  *   2. Press X. This sets F to the suggested F.
- *   3. Wait until the wheel has fully stopped. Press Y. Read "Spin-up time". Press Y again to stop.
+ *   3. Wait until the wheel is back at idle speed. Press Y. Read "Spin-up time". Press Y again to go back to idle.
  *   4. Pick P with the dpad and press dpad up to make it bigger. Do step 3 again.
  *      Keep doing this. "Spin-up time" should get smaller and closer to "Best possible time".
  *   5. Stop making P bigger when one of these happens, then go back one step:
@@ -51,6 +57,7 @@ import org.firstinspires.ftc.teamcode.EK10582.teleop.DriverStation;
  *      Then make I a very small bit bigger.
  *   8. Write down P, I, D and F from the screen and type them into Turret.java where they are made
  *      (the line that starts with "public static double P ="). They are lost when the robot restarts.
+ *      Also type the battery voltage from step 1 into NOMINAL_VOLTAGE in Turret.java.
  *
  * The wheel can never get to speed truly instantly, because it has weight and the motor has a limit.
  * The goal is to get "Spin-up time" close to "Best possible time" without overshoot.
@@ -62,8 +69,7 @@ public class FlywheelPIDFTuner extends LinearOpMode {
     //the speed the wheel should go to when it is on, in encoder ticks per second (same unit the match code uses)
     public static double targetVelocity = 950;
 
-    //Maximum acceleration / slew rate for target velocity in ticks/sec per second
-    public static double maxAcceleration = 5000;
+    //the target the hub is given right now. It ramps from idle speed up to targetVelocity, like in a match
     private double currentRampedVelocity = 0;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
@@ -243,8 +249,8 @@ public class FlywheelPIDFTuner extends LinearOpMode {
             lastMode = mode;
 
             if (mode == Mode.ON) {
-                // Slew rate limit the target velocity
-                double maxDelta = maxAcceleration * dt;
+                // Slew rate limit the target velocity, using the same ramp as the match code (Turret.limitLaunchVelocity)
+                double maxDelta = Turret.launchSlewRate * 2 * dt;
                 if (currentRampedVelocity < targetVelocity) {
                     currentRampedVelocity = Math.min(currentRampedVelocity + maxDelta, targetVelocity);
                 } else if (currentRampedVelocity > targetVelocity) {
@@ -280,17 +286,18 @@ public class FlywheelPIDFTuner extends LinearOpMode {
                 }
 
             } else {
-                currentRampedVelocity = 0;
-                //off: same call the match code uses when it is not launching
-                launchMotor.setVelocity(0);
+                //not launching: the ramp will start from idle speed when Y is pressed
+                currentRampedVelocity = Turret.launch_idlev;
+                //hold the idle speed, same as the match code does when it is not launching
+                launchMotor.setVelocity(Turret.launch_idlev);
             }
 
             // ---------------- telemetry ----------------
 
             allTelemetry.addData("WHEEL", mode);
-            //shows 0 as the target when the wheel is off, so a Dashboard graph shows a clear step
-            allTelemetry.addData("Target velocity", mode == Mode.ON ? targetVelocity : 0);
-            allTelemetry.addData("Ramped target velocity", mode == Mode.ON ? currentRampedVelocity : 0);
+            //shows the idle speed as the target when not launching, so a Dashboard graph shows a clear step from idle
+            allTelemetry.addData("Target velocity", mode == Mode.ON ? targetVelocity : Turret.launch_idlev);
+            allTelemetry.addData("Ramped target velocity", mode == Mode.ON ? currentRampedVelocity : Turret.launch_idlev);
 
             if (mode == Mode.ON) {
                 //how far the real speed is from the target right now

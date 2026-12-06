@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerDown;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerUp;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonIntake;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonShoot;
+import org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal;
 
 import static com.pedropathing.api.Paths.*;
 
@@ -108,7 +109,7 @@ public class FrontTwo extends AutonBase{
     public void runOpMode() {
         waitForStart(); // creates the follower at startPose()
         run(sequential(
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDFRONT)),
                 follow(follower, toGarden()),
                 action(new AutonFlowerDown()),
                 action(new AutonIntake()),
@@ -116,7 +117,7 @@ public class FrontTwo extends AutonBase{
                 follow(follower, garden()),
                 action(new AutonFlowerUp()),
                 follow(follower, shoot1()),
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDBACK)),
                 follow(follower, flower2()),
                 action(new AutonFlowerDown()),
                 follow(follower, flower2in()),
@@ -124,7 +125,7 @@ public class FrontTwo extends AutonBase{
                 follow(follower, flower2out()),
                 action(new AutonFlowerUp()),
                 follow(follower, shoot2()),
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDBACK)),
                 follow(follower, flower3()),
                 action(new AutonFlowerDown()),
                 follow(follower, flower3in()),
@@ -132,7 +133,7 @@ public class FrontTwo extends AutonBase{
                 follow(follower, flower3out()),
                 action(new AutonFlowerUp()),
                 follow(follower, insurance()),
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDBACK)),
                 follow(follower, park()),
                 waitMs(2000)
         ));

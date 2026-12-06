@@ -83,11 +83,11 @@ public class TurretTwo extends Subsystem {
 
     public double targetLaunchVelocity;
 
-    public static double launch_basev = 930;
+    public static double launch_basev = 1100;
 
     public static double launch_increment = 2.083333;
 
-    public static double launch_maxv = 1100;
+    public static double launch_maxv = 1300;
 
     public Pose pose;
 

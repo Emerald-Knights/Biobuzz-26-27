@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonFlowerUp;
 import org.firstinspires.ftc.teamcode.EK10582.auton.action.AutonShoot;
+import org.firstinspires.ftc.teamcode.EK10582.subsystem.SubsystemConstants.TrackingGoal;
 
 import static com.pedropathing.api.Paths.*;
 
@@ -66,7 +67,7 @@ public class FrontShoot extends AutonBase {
         waitForStart(); // creates the follower at startPose()
         run(sequential(
                 action(new AutonFlowerUp()),
-                action(new AutonShoot()),
+                action(new AutonShoot(TrackingGoal.REDFRONT)),
 //                follow(follower, middle()),
                 follow(follower, park()),
                 waitMs(2000)
